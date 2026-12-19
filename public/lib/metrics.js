@@ -49,24 +49,16 @@ export function aggregate(rows, formula, since, until) {
   return { total: sum(rows, formula), products: group('product'), campaigns: group('campaignId'),
     daily: datesBetween(since, until).map(date => ({ date, ...sum(rows.filter(row => row.date === date), formula) })) };
 }
-export function withFees(totals, tier = 'unknown') {
-  const variable = totals.revenue * 0.0749;
-  const feeMin = variable + totals.purchases * (tier === 'high' ? 2 : 1);
-  const feeMax = variable + totals.purchases * (tier === 'low' ? 1 : 2);
-  return { ...totals, feeMin, feeMax, netMin: totals.profit === null ? null : totals.profit - feeMax,
-    netMax: totals.profit === null ? null : totals.profit - feeMin };
+export const FEE_POLICY = Object.freeze({ rate: 0.0749, fixed: 1.8 });
+export function withFees(totals) {
+  const fees = totals.revenue * FEE_POLICY.rate + totals.purchases * FEE_POLICY.fixed;
+  return { ...totals, fees, netProfit: totals.profit === null ? null : totals.profit - fees };
 }
-export function reportWithFees(rows, tiers, since, until) {
+export function reportWithFees(rows, since, until) {
   const report = aggregate(rows, 'revenue_minus_spend', since, until);
-  report.products = report.products.map(row => withFees(row, tiers[row.id]));
-  report.campaigns = report.campaigns.map(row => withFees(row, tiers[rows.find(item => item.campaignId === row.id).product]));
-  const addFees = (totals, grouped) => {
-    const feeMin = grouped.reduce((sum, row) => sum + row.feeMin, 0);
-    const feeMax = grouped.reduce((sum, row) => sum + row.feeMax, 0);
-    return { ...totals, feeMin, feeMax, netMin: totals.profit - feeMax, netMax: totals.profit - feeMin };
-  };
-  report.total = addFees(report.total, report.products);
-  report.daily = report.daily.map(day => addFees(day, PRODUCTS.map(product => withFees(
-    sum(rows.filter(row => row.date === day.date && row.product === product.id), 'revenue_minus_spend'), tiers[product.id]))));
+  report.products = report.products.map(withFees);
+  report.campaigns = report.campaigns.map(withFees);
+  report.total = withFees(report.total);
+  report.daily = report.daily.map(withFees);
   return report;
 }

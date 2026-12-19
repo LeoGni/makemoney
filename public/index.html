@@ -2,24 +2,23 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Dashboard privado de campanhas: ofertas, investimento, ROAS e lucro estimado após taxas.">
-  <title>Dashboard · Visão de campanhas</title>
+  <meta name="description" content="Make Money: dashboard privado de campanhas: ofertas, investimento, ROAS e lucro estimado após taxas.">
+  <title>Make Money · Visão de campanhas</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="/" aria-label="Dashboard, início"><span class="brand-icon" aria-hidden="true">▦</span><span>PAINEL<small>MINHAS CAMPANHAS</small></span></a>
+  <a class="brand" href="/" aria-label="Make Money, início"><span class="brand-icon" aria-hidden="true">▦</span><span>Make Money<small>MINHAS CAMPANHAS</small></span></a>
   <div class="nav-label">SEU NEGÓCIO</div>
   <button class="nav-item active" id="overview-nav"><span aria-hidden="true">▦</span> Visão geral</button>
   <button class="nav-item" id="campaign-nav"><span aria-hidden="true">▤</span> Campanhas</button>
   <div class="nav-label offers-label">SUAS OFERTAS</div>
   <nav id="product-nav" aria-label="Filtrar por oferta"></nav>
-  <div class="sidebar-bottom"><span class="avatar">ES</span><div>Enzo Spagnol<small>Painel de campanhas</small></div></div>
 </aside>
 <div class="workspace">
-  <header class="topbar"><span>Painel <span class="slash">/</span> <strong>Minhas campanhas</strong></span><div class="top-actions"><span id="mode-badge" class="badge">Demonstração</span><button id="access-button" class="button small">Acessar dados reais</button></div></header>
+  <header class="topbar"><span>Painel <span class="slash">/</span> <strong>Make Money</strong></span><div class="top-actions"><span id="mode-badge" class="badge">Demonstração</span><button id="access-button" class="button small">Acessar dados reais</button></div></header>
   <main>
     <div id="demo-banner" class="notice"><strong>Prévia com dados fictícios.</strong> Os valores abaixo demonstram o painel. Sua conta Meta ainda não foi conectada.</div>
     <div id="error-banner" class="notice error" role="alert" hidden></div>
@@ -37,7 +36,7 @@
       <div class="table-scroll"><table><thead><tr><th id="name-column">Produto</th><th>Investimento</th><th>Compras</th><th>Valor de compras</th><th>ROAS</th><th>CPA</th><th>Taxas estimadas</th><th>Lucro após taxas</th></tr></thead><tbody id="table-body"></tbody><tfoot id="table-foot"></tfoot></table></div>
       <div class="table-footer"><span id="count-label"></span><span>Clique em uma oferta para ver suas campanhas</span></div>
     </section>
-    <footer class="page-footer"><p><strong>Como calculamos:</strong> lucro = valor de compras − investimento − taxas. Taxa informada: 7,49% + R$ 1 por transação de R$ 1 até R$ 20; nas demais, 7,49% + R$ 2.</p><p id="fees-note">As taxas são estimadas sobre as compras atribuídas pela Meta. Quando a faixa não estiver definida, exibimos um intervalo. Não inclui outros custos ou ajustes do checkout.</p><p id="account-note"></p><button class="text-button" id="rules-button">Ver regras de classificação</button></footer>
+    <footer class="page-footer"><p><strong>Como calculamos:</strong> lucro = valor de compras − investimento − taxas. Taxa estimada para todas as ofertas: 7,49% do valor de compras + R$ 1,80 por compra.</p><p id="fees-note">As taxas são estimadas sobre as compras atribuídas pela Meta, com a mesma regra para todas as ofertas. Não inclui outros custos ou ajustes do checkout.</p><p id="account-note"></p><button class="text-button" id="rules-button">Ver regras de classificação</button></footer>
   </main>
 </div>
 <dialog id="access-dialog"><form id="login-form"><button class="dialog-close" type="button" aria-label="Fechar">×</button><span class="dialog-tag">ACESSO PRIVADO</span><h2>Seus números reais</h2><p>Após configurar a integração na Vercel, entre com a senha definida para este painel.</p><label>Senha do dashboard<input id="password" type="password" autocomplete="current-password" minlength="12" required></label><p id="login-error" class="error-text" role="alert"></p><button class="button primary" type="submit">Entrar no painel</button><p class="small-note">A autorização da Meta é configurada no servidor. Não insira aqui a senha do Facebook ou um token.</p></form></dialog>

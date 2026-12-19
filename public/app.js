@@ -5,7 +5,6 @@ const state = { mode: 'demo', product: 'all', tab: 'offers', data: null, since: 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const num = value => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value);
 function money(value) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: state.data?.account.currency || 'BRL' }).format(value); }
-function range(low, high) { return Math.abs(high - low) < .005 ? money(low) : `${money(low)} a ${money(high)}`; }
 const dateLabel = date => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(`${date}T12:00:00Z`));
 function today() { return new Intl.DateTimeFormat('en-CA', { timeZone: state.data?.account.timezone || 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 const shift = (date, days) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
@@ -25,7 +24,7 @@ function selectProduct(product, campaigns = false) {
 function render() {
   if (!state.data) return;
   const rows = state.data.rows.filter(row => state.product === 'all' || row.product === state.product);
-  const report = reportWithFees(rows, state.data.tiers, state.since, state.until);
+  const report = reportWithFees(rows, state.since, state.until);
   const totals = report.total;
   const isDemo = state.mode === 'demo';
   $('#demo-banner').hidden = !isDemo;
@@ -35,14 +34,13 @@ function render() {
   $('#page-title').textContent = state.product === 'all' ? 'Visão geral' : PRODUCTS.find(p => p.id === state.product).name;
   $('#period-label').textContent = `${dateLabel(state.since)} — ${dateLabel(state.until)} · ${state.product === 'all' ? 'Todas as ofertas' : PRODUCTS.find(p => p.id === state.product).name}`;
   $('#sync-label').textContent = isDemo ? 'Dados fictícios · prévia' : `Última consulta: ${new Date(state.data.updatedAt).toLocaleTimeString('pt-BR', { timeZone: state.data.account.timezone, hour: '2-digit', minute: '2-digit' })}`;
-  const uncertain = totals.feeMax - totals.feeMin >= .005;
   const cards = [
-    { label: 'Lucro após taxas · estimado', symbol: '$', value: range(totals.netMin, totals.netMax), sub: uncertain ? 'Intervalo: faixa de preço pendente' : 'Compras − investimento − taxas', primary: true, range: uncertain },
+    { label: 'Lucro após taxas · estimado', symbol: '$', value: money(totals.netProfit), sub: 'Compras − investimento − taxas', primary: true },
     { label: 'Investimento', symbol: '◷', value: money(totals.spend), sub: 'Total gasto em anúncios' },
     { label: 'Valor de compras', symbol: '▧', value: money(totals.revenue), sub: `<strong>${num(totals.purchases)} compras</strong> atribuídas pela Meta` },
     { label: 'ROAS', symbol: '↗', value: totals.roas === null ? '—' : `${num(totals.roas)}x`, sub: `CPA: <strong>${totals.cpa === null ? '—' : money(totals.cpa)}</strong>` }
   ];
-  $('#cards').innerHTML = cards.map(card => `<article class="card ${card.primary ? 'primary-card' : ''}"><div class="card-label">${card.label}<span class="card-symbol" aria-hidden="true">${card.symbol}</span></div><div class="card-value ${card.range ? 'range' : ''} ${card.primary && totals.netMax < 0 ? 'negative' : ''}">${card.value}</div><div class="card-sub">${card.sub}</div></article>`).join('');
+  $('#cards').innerHTML = cards.map(card => `<article class="card ${card.primary ? 'primary-card' : ''}"><div class="card-label">${card.label}<span class="card-symbol" aria-hidden="true">${card.symbol}</span></div><div class="card-value ${card.primary && totals.netProfit < 0 ? 'negative' : ''}">${card.value}</div><div class="card-sub">${card.sub}</div></article>`).join('');
   $('#product-nav').innerHTML = PRODUCTS.filter(p => p.id !== 'unmapped' || state.data.rows.some(row => row.product === 'unmapped')).map(p => `<button class="product-nav-item ${state.product === p.id ? 'active' : ''}" data-product="${p.id}"><i class="product-dot ${p.id}"></i>${p.name}</button>`).join('');
   $('#overview-nav').classList.toggle('active', state.tab === 'offers' && state.product === 'all');
   $('#campaign-nav').classList.toggle('active', state.tab === 'campaigns');
@@ -51,8 +49,8 @@ function render() {
   $('#table-title').textContent = state.tab === 'offers' ? 'Desempenho por oferta' : 'Desempenho por campanha';
   $('#table-description').textContent = state.tab === 'offers' ? 'Cada produto, com seus próprios números.' : 'Compare os resultados das campanhas no período.';
   $('#name-column').textContent = state.tab === 'offers' ? 'Produto' : 'Campanha';
-  let tableRows = state.tab === 'offers' ? PRODUCTS.filter(p => state.product === 'all' || p.id === state.product).filter(p => p.id !== 'unmapped' || report.products.some(row => row.id === p.id)).map(p => report.products.find(row => row.id === p.id) || { ...p, spend: 0, purchases: 0, revenue: 0, roas: null, cpa: null, feeMin: 0, feeMax: 0, netMin: 0, netMax: 0 }) : report.campaigns.sort((a, b) => b.netMin - a.netMin);
-  function cells(row) { return `<td>${money(row.spend)}</td><td>${num(row.purchases)}</td><td>${money(row.revenue)}</td><td><span class="roas-pill">${row.roas === null ? '—' : `${num(row.roas)}x`}</span></td><td>${row.cpa === null ? '—' : money(row.cpa)}</td><td>${range(row.feeMin, row.feeMax)}</td><td class="${row.netMax < 0 ? 'negative' : row.netMin >= 0 ? 'positive' : ''}"><strong>${range(row.netMin, row.netMax)}</strong></td>`; }
+  let tableRows = state.tab === 'offers' ? PRODUCTS.filter(p => state.product === 'all' || p.id === state.product).filter(p => p.id !== 'unmapped' || report.products.some(row => row.id === p.id)).map(p => report.products.find(row => row.id === p.id) || { ...p, spend: 0, purchases: 0, revenue: 0, roas: null, cpa: null, fees: 0, netProfit: 0 }) : report.campaigns.sort((a, b) => b.netProfit - a.netProfit);
+  function cells(row) { return `<td>${money(row.spend)}</td><td>${num(row.purchases)}</td><td>${money(row.revenue)}</td><td><span class="roas-pill">${row.roas === null ? '—' : `${num(row.roas)}x`}</span></td><td>${row.cpa === null ? '—' : money(row.cpa)}</td><td>${money(row.fees)}</td><td class="${row.netProfit < 0 ? 'negative' : 'positive'}"><strong>${money(row.netProfit)}</strong></td>`; }
   $('#table-body').innerHTML = tableRows.length ? tableRows.map(row => {
     const product = PRODUCTS.find(p => p.id === row.id);
     const title = state.tab === 'offers' ? `<div class="product-cell"><span class="product-avatar ${product.id}">${product.short}</span><span>${product.name}<small>${new Set(rows.filter(item => item.product === product.id).map(item => item.campaignId)).size} campanhas com dados</small></span></div>` : escape(row.name);
@@ -61,12 +59,12 @@ function render() {
   $('#table-foot').innerHTML = `<tr><td>Total do filtro</td>${cells(totals)}</tr>`;
   $('#count-label').textContent = `${tableRows.length} ${state.tab === 'offers' ? (tableRows.length === 1 ? 'oferta' : 'ofertas') : (tableRows.length === 1 ? 'campanha' : 'campanhas')} · ${isDemo ? 'dados fictícios' : 'dados da Meta'}`;
   $('#account-note').textContent = `${state.data.account.name} · ${state.data.account.currency} · Fuso: ${state.data.account.timezone}${isDemo ? '' : ` · ${state.data.attribution} · Evento: ${state.data.actionType} · Data de conversão: ${state.data.reportTime}`}`;
-  $('#fees-note').textContent = `Lucro antes das taxas: ${money(totals.profit)}. Taxas estimadas: ${range(totals.feeMin, totals.feeMax)}. ${uncertain ? 'Há faixas de preço mistas ou não definidas; o intervalo considera R$ 1 a R$ 2 por compra. ' : ''}Estimativa sobre compras atribuídas pela Meta; não inclui outros custos, reembolsos ou arredondamento individual do checkout.`;
-  drawChart(report.daily, uncertain);
+  $('#fees-note').textContent = `Lucro antes das taxas: ${money(totals.profit)}. Taxas estimadas: ${money(totals.fees)} (7,49% + R$ 1,80 por compra). Estimativa sobre compras atribuídas pela Meta; não inclui outros custos, reembolsos ou ajustes do checkout.`;
+  drawChart(report.daily);
 }
-function drawChart(days, uncertain) {
+function drawChart(days) {
   const width = 1000, height = 245, left = 70, right = 24, top = 23, bottom = 40;
-  const points = days.flatMap(day => [day.spend, day.netMin, day.netMax]);
+  const points = days.flatMap(day => [day.spend, day.netProfit]);
   const min = Math.min(0, ...points), max = Math.max(1, ...points);
   const span = max - min || 1;
   const lower = min < 0 ? min - span * .08 : 0, upper = max + span * .15;
@@ -79,17 +77,16 @@ function drawChart(days, uncertain) {
     svg += `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 12}" y="${y(value) + 4}" text-anchor="end">${num(Math.round(value))}</text>`;
   }
   if (days.length > 1) {
-    if (uncertain) svg += `<polygon class="profit-range" points="${coords('netMax')} ${days.map((day, i) => `${x(i)},${y(day.netMin)}`).reverse().join(' ')}"/>`;
-    else svg += `<polygon class="profit-area" points="${x(0)},${y(0)} ${coords('netMin')} ${x(days.length - 1)},${y(0)}"/>`;
+    svg += `<polygon class="profit-area" points="${x(0)},${y(0)} ${coords('netProfit')} ${x(days.length - 1)},${y(0)}"/>`;
   }
-  svg += `<polyline class="spend-line" points="${coords('spend')}"/><polyline class="profit-line" points="${coords('netMin')}"/>`;
+  svg += `<polyline class="spend-line" points="${coords('spend')}"/><polyline class="profit-line" points="${coords('netProfit')}"/>`;
   const step = Math.max(1, Math.ceil(days.length / 7));
   days.forEach((day, i) => {
     if (i % step === 0 || i === days.length - 1) svg += `<text x="${x(i)}" y="${height - 11}" text-anchor="middle">${dateLabel(day.date)}</text>`;
-    svg += `<circle cx="${x(i)}" cy="${y(day.netMin)}" r="${days.length > 45 ? 1.8 : 3.2}"><title>${dateLabel(day.date)}: lucro ${range(day.netMin, day.netMax)}; gasto ${money(day.spend)}</title></circle>`;
+    svg += `<circle cx="${x(i)}" cy="${y(day.netProfit)}" r="${days.length > 45 ? 1.8 : 3.2}"><title>${dateLabel(day.date)}: lucro ${money(day.netProfit)}; gasto ${money(day.spend)}</title></circle>`;
   });
   $('#chart').innerHTML = svg + '</svg>';
-  $('#chart-caption').textContent = `${state.data.account.currency} · ${uncertain ? 'A linha verde mostra o limite inferior do lucro; a faixa mostra o intervalo estimado.' : 'Passe o cursor sobre os pontos para ver os valores do dia.'}`;
+  $('#chart-caption').textContent = `${state.data.account.currency} · Passe o cursor sobre os pontos para ver os valores do dia.`;
 }
 async function request(url, options) {
   const response = await fetch(url, options);
@@ -140,7 +137,7 @@ $('#login-form').addEventListener('submit', async event => {
     await request('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#password').value }) });
     $('#password').value = ''; $('#access-dialog').close(); state.mode = 'live';
     // Elimina a demonstração antes da primeira consulta real para não confundir origens.
-    state.data = { rows: [], tiers: {}, mode: 'live', account: { name: 'Consulta pendente', currency: 'BRL', timezone: 'America/Sao_Paulo' }, updatedAt: new Date().toISOString(), attribution: '', actionType: '', reportTime: '' };
+    state.data = { rows: [], mode: 'live', account: { name: 'Consulta pendente', currency: 'BRL', timezone: 'America/Sao_Paulo' }, updatedAt: new Date().toISOString(), attribution: '', actionType: '', reportTime: '' };
     render(); await load();
   } catch (e) { $('#login-error').textContent = e.message; }
   finally { button.disabled = false; }

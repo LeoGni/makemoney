@@ -15,7 +15,7 @@ export function demo(since, until) {
       }
     });
   });
-  return { rows, tiers: { toefl: 'high', escrevente: 'high', oficial: 'unknown', inss: 'low', prf: 'high' },
+  return { rows,
     mode: 'demo', account: { name: 'Conta de demonstração', currency: 'BRL', timezone: 'America/Sao_Paulo' },
     attribution: 'Simulação', updatedAt: new Date().toISOString() };
 }

@@ -35,25 +35,28 @@ test('datas inválidas, invertidas e consultas grandes são rejeitadas', () => {
   assert.throws(() => validateRange('2025-01-01', '2026-01-02'));
   assert.doesNotThrow(() => validateRange('2026-12-19', '2026-12-19'));
 });
-test('taxas estimadas respeitam cada faixa e retornam intervalo quando mistas', () => {
-  const low = withFees({ spend: 10, revenue: 20, purchases: 1, profit: 10 }, 'low');
-  assert.ok(Math.abs(low.feeMin - 2.498) < 1e-9);
-  assert.equal(low.feeMax, low.feeMin);
-  const high = withFees({ revenue: 40, purchases: 1, profit: 30 }, 'high');
-  assert.ok(Math.abs(high.feeMin - 4.996) < 1e-9);
-  const mixed = withFees({ revenue: 60, purchases: 2, profit: 40 });
-  assert.ok(Math.abs(mixed.feeMax - mixed.feeMin - 2) < 1e-9);
-  assert.ok(Math.abs(mixed.netMax - mixed.netMin - 2) < 1e-9);
+test('taxas usam 7,49% do faturamento e R$ 1,80 por compra, independentemente do ticket', () => {
+  const low = withFees({ spend: 10, revenue: 20, purchases: 1, profit: 10 });
+  assert.ok(Math.abs(low.fees - 3.298) < 1e-9);
+  const high = withFees({ revenue: 40, purchases: 1, profit: 30 });
+  assert.ok(Math.abs(high.fees - 4.796) < 1e-9);
+  const total = withFees({ revenue: 1000, purchases: 10, profit: 700 });
+  assert.ok(Math.abs(total.fees - 92.9) < 1e-9);
+  assert.ok(Math.abs(total.netProfit - 607.1) < 1e-9);
+  const noSales = withFees({ revenue: 0, purchases: 0, profit: -10 });
+  assert.equal(noSales.fees, 0);
+  assert.equal(noSales.netProfit, -10);
 });
 test('taxas por produto fecham com o total e com os dias', () => {
   const rows = [
     { date: '2026-12-01', campaignId: '1', campaignName: 'TOEFL', product: 'toefl', spend: 100, revenue: 300, purchases: 10 },
     { date: '2026-12-02', campaignId: '2', campaignName: 'INSS', product: 'inss', spend: 40, revenue: 100, purchases: 10 }
   ];
-  const report = reportWithFees(rows, { toefl: 'high', inss: 'low' }, '2026-12-01', '2026-12-02');
-  assert.ok(Math.abs(report.total.feeMin - 59.96) < 1e-9);
-  assert.ok(Math.abs(report.total.netMin - 200.04) < 1e-9);
-  assert.ok(Math.abs(report.daily.reduce((sum, day) => sum + day.netMin, 0) - report.total.netMin) < 1e-9);
+  const report = reportWithFees(rows, '2026-12-01', '2026-12-02');
+  assert.ok(Math.abs(report.total.fees - 65.96) < 1e-9);
+  assert.ok(Math.abs(report.total.netProfit - 194.04) < 1e-9);
+  assert.ok(Math.abs(report.daily.reduce((sum, day) => sum + day.netProfit, 0) - report.total.netProfit) < 1e-9);
+  assert.ok(Math.abs(report.products.reduce((sum, product) => sum + product.fees, 0) - report.total.fees) < 1e-9);
 });
 test('normalização não duplica sinônimos do evento de compra', () => {
   const normalized = normalize({ spend: '12.4', campaign_name: 'TOEFL', actions: [{ action_type: 'purchase', value: '3' }, { action_type: 'offsite_conversion.fb_pixel_purchase', value: '3' }],

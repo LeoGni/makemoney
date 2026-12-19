@@ -1,8 +1,13 @@
 {
-  "name": "lacuna-dashboard",
+  "name": "make-money-dashboard",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": { "dev": "node scripts/dev.mjs", "test": "node --test" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test"
+  }
 }

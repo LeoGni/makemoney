@@ -1,4 +1,4 @@
-# Dashboard de campanhas
+# Make Money · Dashboard de campanhas
 
 Primeira versão para hospedar na Vercel. HTML/CSS/JavaScript e funções Node, sem dependências externas. O modo demonstração usa valores fictícios e não requer conta Meta. A integração real está implementada, mas precisa de credenciais, autorização e validação contra seu Gerenciador.
 
@@ -10,7 +10,7 @@ Ofertas em uso informadas: TOEFL, TJSP Escrevente, INSS e PRF Administrativo. TJ
 - Compras, valor de compras, gasto, ROAS ponderado, CPA e lucro.
 - Lucro antes das taxas = valor de compras − gasto, conforme o print fornecido.
 - Lucro após taxas, **estimado** sobre as compras atribuídas pela Meta.
-- Taxa informada pelo usuário: 7,49% do valor da transação + R$ 1 se a venda for de R$ 1 até R$ 20, inclusive; R$ 2 nos demais valores.
+- Taxa estimada definida pelo usuário: 7,49% do valor de compras + R$ 1,80 por compra, igual para todas as ofertas. O lucro tem um único valor estimado, sem faixas de preço.
 - Classificação de campanhas por palavras no nome: TOEFL, Escrevente, Oficial, INSS e PRF; o termo Oficial ainda precisa ser confirmado. Acentos e separadores são ignorados. Campanhas sem correspondência ou ambíguas ficam em Sem classificação, incluídas no total.
 - Consulta à Meta a cada 5 minutos enquanto o painel estiver aberto e visível; botão de atualização. Cache do servidor de até 60 segundos. Não há coleta agendada com o painel fechado ou banco histórico nesta versão: períodos passados são consultados diretamente na Meta.
 
@@ -32,7 +32,7 @@ Abra http://localhost:3000. Para executar verificações: `npm test`.
 4. Defina `DASHBOARD_PASSWORD` com pelo menos 12 caracteres e `SESSION_SECRET` com pelo menos 32 caracteres aleatórios. Gere o segredo usando um gerenciador de senhas ou ferramenta estabelecida.
 5. Defina `META_AD_ACCOUNT_ID` com o identificador da conta (com ou sem act_).
 6. Configure `META_ACCESS_TOKEN` com acesso somente de leitura aos ativos necessários. O app precisa da permissão `ads_read`, e o usuário ou usuário de sistema precisa ter acesso à conta. Os requisitos de acesso e eventual revisão dependem da configuração do aplicativo e do negócio. Um token de teste não é uma configuração permanente; renovação e revogação precisam ser acompanhadas.
-7. Configure `FEE_TIERS` após confirmar os preços atuais. Exemplo de formato (não é uma classificação confirmada): `{"toefl":"unknown","escrevente":"unknown","oficial":"unknown","inss":"unknown","prf":"unknown"}`. Valores: `low` para transações todas entre R$ 1 e R$ 20, `high` para todas fora dessa faixa, `unknown` para mistas ou desconhecidas. O painel usa BRL como referência das faixas; para outras moedas é necessário configurar conversão antes de interpretar essas taxas.
+7. A estimativa de taxas já está definida no código: 7,49% + R$ 1,80 por compra. Não é necessário informar preços. A antiga variável FEE_TIERS é ignorada e pode ser removida quando conveniente.
 8. Faça o deploy e use **Acessar dados reais** com a senha deste dashboard.
 
 As credenciais ficam nas funções do servidor. Os números reais só são retornados após autenticação. Sessões duram oito horas, em cookie HttpOnly e Secure na Vercel. Há limite básico de tentativas em memória por instância; para exposição pública com maior proteção, acrescente regra de rate limit persistente no firewall da hospedagem. Este é um painel para um único dono.
@@ -51,11 +51,11 @@ O ROAS total é valor de compras total / gasto total. Não é uma média simples
 
 ## Limite das taxas estimadas
 
-A Meta retorna valores e quantidades atribuídos, não o extrato das transações. Com vendas de faixas diferentes, o total não informa quantas pagaram taxa fixa de R$ 1 ou de R$ 2. Nessas ofertas, mostramos os limites inferior e superior do lucro estimado. O gráfico mostra a linha inferior e a faixa correspondente.
+A taxa é uma aproximação escolhida pelo usuário, igual para todos os produtos: taxas = valor de compras × 0,0749 + compras × R$ 1,80. Lucro após taxas = valor de compras − gasto − taxas. A parte fixa é multiplicada pelo número de compras, não aplicada apenas uma vez ao total.
 
-Mesmo com uma faixa única, a taxa é uma estimativa: não reconcilia compras aprovadas no checkout, atribuição, reembolsos, outros custos, arredondamento por transação ou cobranças de bumps/upsells. Estes podem ser transações separadas ou itens da mesma transação. Para lucro financeiro exato, integrar o checkout por API/webhook, reconciliar por transação e calcular as taxas nos valores efetivamente cobrados. Não é correto deduzir a faixa de preço pelo ticket médio.
+Exemplo: R$ 1.000 em compras, 10 compras e R$ 300 em anúncios geram R$ 92,90 de taxas e R$ 607,10 de lucro estimado. O ROAS continua sendo faturamento bruto / investimento.
 
-O intervalo de taxas pressupõe uma transação por compra atribuída e a mesma moeda BRL da tabela de taxas. A integração bloqueia os cálculos reais se a conta estiver em outra moeda.
+A Meta retorna valores e quantidades atribuídos, não o extrato das transações. Essa estimativa não reconcilia compras aprovadas, reembolsos, outros custos ou cobranças de bumps/upsells. A parte fixa pressupõe uma transação por compra atribuída. Para lucro financeiro exato, integrar o checkout por API/webhook e reconciliar por transação. A conta deve estar em BRL; o painel bloqueia o cálculo com outras moedas.
 
 ## Limites operacionais
 
