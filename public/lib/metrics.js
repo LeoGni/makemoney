@@ -3,6 +3,7 @@ export const PRODUCTS = [
   { id: 'escrevente', name: 'TJSP Escrevente', short: 'ES', color: '#159a78' },
   { id: 'oficial', name: 'TJSP Oficial de Justiça', short: 'OJ', color: '#d08b26' },
   { id: 'inss', name: 'INSS', short: 'IN', color: '#3b82c4' },
+  { id: 'prf', name: 'PRF Administrativo', short: 'PR', color: '#4a6094' },
   { id: 'unmapped', name: 'Sem classificação', short: '?', color: '#82909e' }
 ];
 export function classify(name) {
@@ -11,7 +12,8 @@ export function classify(name) {
     ['toefl', /\btoefl\b/.test(text)],
     ['escrevente', /\bescrevente\b/.test(text)],
     ['oficial', /\boficial\b/.test(text)],
-    ['inss', /\binss\b/.test(text)]
+    ['inss', /\binss\b/.test(text)],
+    ['prf', /\bprf\b/.test(text)]
   ].filter(([, matches]) => matches);
   return matches.length === 1 ? matches[0][0] : 'unmapped';
 }

@@ -9,6 +9,10 @@ test('classifica acentos, separadores e nomes ambíguos sem perder gasto', () =>
   assert.equal(classify('[TJSP] Escrevente - campanha 2'), 'escrevente');
   assert.equal(classify('TJSP OFICIAL DE JUSTIÇA'), 'oficial');
   assert.equal(classify('inss | aquisição'), 'inss');
+  assert.equal(classify('CBO_PRF_ADMINISTRATIVO_2027'), 'prf');
+  assert.equal(classify('prf - campanha principal'), 'prf');
+  assert.equal(classify('TJP escrevente - teste'), 'escrevente');
+  assert.equal(classify('PRF / INSS'), 'unmapped');
   assert.equal(classify('INSS / TOEFL'), 'unmapped');
   assert.equal(classify('Remarketing geral'), 'unmapped');
 });
