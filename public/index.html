@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Dashboard privado de campanhas: ofertas, investimento, ROAS e lucro estimado após taxas.">
+  <title>Dashboard · Visão de campanhas</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="Dashboard, início"><span class="brand-icon" aria-hidden="true">▦</span><span>PAINEL<small>MINHAS CAMPANHAS</small></span></a>
+  <div class="nav-label">SEU NEGÓCIO</div>
+  <button class="nav-item active" id="overview-nav"><span aria-hidden="true">▦</span> Visão geral</button>
+  <button class="nav-item" id="campaign-nav"><span aria-hidden="true">▤</span> Campanhas</button>
+  <div class="nav-label offers-label">SUAS OFERTAS</div>
+  <nav id="product-nav" aria-label="Filtrar por oferta"></nav>
+  <div class="sidebar-bottom"><span class="avatar">ES</span><div>Enzo Spagnol<small>Painel de campanhas</small></div></div>
+</aside>
+<div class="workspace">
+  <header class="topbar"><span>Painel <span class="slash">/</span> <strong>Minhas campanhas</strong></span><div class="top-actions"><span id="mode-badge" class="badge">Demonstração</span><button id="access-button" class="button small">Acessar dados reais</button></div></header>
+  <main>
+    <div id="demo-banner" class="notice"><strong>Prévia com dados fictícios.</strong> Os valores abaixo demonstram o painel. Sua conta Meta ainda não foi conectada.</div>
+    <div id="error-banner" class="notice error" role="alert" hidden></div>
+    <section class="heading"><div><p class="eyebrow">CAMPANHAS, COM CLAREZA</p><h1 id="page-title">Visão geral</h1><p class="subtitle">Acompanhe cada oferta. Entenda seu resultado.</p></div><button class="button refresh" id="refresh-button"><span aria-hidden="true">↻</span> Atualizar</button></section>
+    <form id="filters" class="filters">
+      <label>Período<select id="preset"><option value="today">Hoje</option><option value="yesterday">Ontem</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="month">Este mês</option><option value="custom">Personalizado</option></select></label>
+      <label>De<input id="since" type="date" required></label><label>Até<input id="until" type="date" required></label>
+      <label class="offer-filter">Oferta<select id="product-select"><option value="all">Todas as ofertas</option></select></label>
+      <button class="button primary apply" type="submit">Aplicar filtros</button>
+    </form>
+    <div class="section-line"><span id="period-label"></span><span id="sync-label">Dados de demonstração</span></div>
+    <section id="cards" class="cards" aria-label="Indicadores do período" aria-live="polite"></section>
+    <section class="panel chart-panel"><div class="panel-heading"><div><h2>Evolução do resultado</h2><p>Resultado diário no período selecionado</p></div><div class="legend"><span><i class="green"></i>Lucro após taxas</span><span><i class="gray"></i>Investimento</span></div></div><div id="chart" class="chart" tabindex="0" aria-label="Gráfico de resultado diário"></div><p class="chart-caption" id="chart-caption"></p></section>
+    <section class="panel table-panel" id="results-panel"><div class="panel-heading"><div><h2 id="table-title">Desempenho por oferta</h2><p id="table-description">Cada produto, com seus próprios números.</p></div><div class="segmented" role="group" aria-label="Agrupar resultados"><button id="offers-tab" class="selected" type="button">Ofertas</button><button id="campaigns-tab" type="button">Campanhas</button></div></div>
+      <div class="table-scroll"><table><thead><tr><th id="name-column">Produto</th><th>Investimento</th><th>Compras</th><th>Valor de compras</th><th>ROAS</th><th>CPA</th><th>Taxas estimadas</th><th>Lucro após taxas</th></tr></thead><tbody id="table-body"></tbody><tfoot id="table-foot"></tfoot></table></div>
+      <div class="table-footer"><span id="count-label"></span><span>Clique em uma oferta para ver suas campanhas</span></div>
+    </section>
+    <footer class="page-footer"><p><strong>Como calculamos:</strong> lucro = valor de compras − investimento − taxas. Taxa informada: 7,49% + R$ 1 por transação de R$ 1 até R$ 20; nas demais, 7,49% + R$ 2.</p><p id="fees-note">As taxas são estimadas sobre as compras atribuídas pela Meta. Quando a faixa não estiver definida, exibimos um intervalo. Não inclui outros custos ou ajustes do checkout.</p><p id="account-note"></p><button class="text-button" id="rules-button">Ver regras de classificação</button></footer>
+  </main>
+</div>
+<dialog id="access-dialog"><form id="login-form"><button class="dialog-close" type="button" aria-label="Fechar">×</button><span class="dialog-tag">ACESSO PRIVADO</span><h2>Seus números reais</h2><p>Após configurar a integração na Vercel, entre com a senha definida para este painel.</p><label>Senha do dashboard<input id="password" type="password" autocomplete="current-password" minlength="12" required></label><p id="login-error" class="error-text" role="alert"></p><button class="button primary" type="submit">Entrar no painel</button><p class="small-note">A autorização da Meta é configurada no servidor. Não insira aqui a senha do Facebook ou um token.</p></form></dialog>
+<dialog id="rules-dialog"><button class="dialog-close" type="button" aria-label="Fechar">×</button><span class="dialog-tag">ORGANIZAÇÃO AUTOMÁTICA</span><h2>Campanhas por produto</h2><p>O painel procura estas palavras nos nomes, ignorando maiúsculas e acentos:</p><dl><dt>TOEFL</dt><dd>“TOEFL”</dd><dt>TJSP Escrevente</dt><dd>“Escrevente”</dd><dt>TJSP Oficial de Justiça</dt><dd>“Oficial” — padrão a confirmar</dd><dt>INSS</dt><dd>“INSS”</dd></dl><p>Campanhas com mais de uma correspondência, ou sem correspondência, ficam em “Sem classificação” e continuam nos totais.</p></dialog>
+</body></html>
